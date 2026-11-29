@@ -2,23 +2,47 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FocusCam</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
   <h1>FocusCam</h1>
+  <p>ML client status: <strong>{{ ml_status }}</strong></p>
 
-  <h2>ML client</h2>
-  <p>Status: <strong>{{ ml_status }}</strong></p>
+  <section id="capture">
+    <h2>Study session</h2>
+    <div class="controls">
+      <button id="start-button" type="button">Start session</button>
+      <button id="stop-button" type="button" disabled>Stop session</button>
+    </div>
+    <p id="capture-status">No session running.</p>
+    <video id="camera" autoplay playsinline muted></video>
+    <canvas id="snapshot" hidden></canvas>
+    <p>Latest focus score: <strong id="latest-score">-</strong></p>
+  </section>
 
-  <h2>Documents in MongoDB</h2>
-  {% if docs %}
-  <ul>
-    {% for doc in docs %}
-    <li>{{ doc.source }}: {{ doc.message }} ({{ doc.created_at }})</li>
-    {% endfor %}
-  </ul>
-  {% else %}
-  <p>No documents yet.</p>
-  {% endif %}
+  <section id="dashboard">
+    <h2>Dashboard</h2>
+    <dl class="summary">
+      <div>
+        <dt>Frames analyzed</dt>
+        <dd id="frame-count">0</dd>
+      </div>
+      <div>
+        <dt>Average focus</dt>
+        <dd id="average-focus">0</dd>
+      </div>
+      <div>
+        <dt>Fully focused</dt>
+        <dd id="focused-percent">0%</dd>
+      </div>
+    </dl>
+    <canvas id="focus-chart"></canvas>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="{{ url_for('static', filename='js/capture.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 </body>
 </html>

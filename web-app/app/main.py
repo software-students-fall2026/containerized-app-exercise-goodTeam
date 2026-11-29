@@ -62,10 +62,7 @@ def create_app(database=None):
 
     @app.get("/")
     def index():
-        docs = list(database.hello.find().sort("created_at", -1).limit(10))
-        return render_template(
-            "index.html", docs=docs, ml_status=check_ml_client(ml_client_url)
-        )
+        return render_template("index.html", ml_status=check_ml_client(ml_client_url))
 
     @app.post("/frame")
     def frame():
