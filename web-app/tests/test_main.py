@@ -133,3 +133,24 @@ def test_capture_script_is_served(client):
 
     assert response.status_code == 200
     assert b"/frame" in response.data
+
+
+def test_index_has_dashboard(client, monkeypatch):
+    """The page has the summary, chart and dashboard script."""
+    monkeypatch.setattr(main, "check_ml_client", lambda url: "ok")
+
+    body = client.get("/").data
+
+    assert b'id="frame-count"' in body
+    assert b'id="average-focus"' in body
+    assert b'id="focused-percent"' in body
+    assert b'id="focus-chart"' in body
+    assert b"/static/js/dashboard.js" in body
+
+
+def test_dashboard_script_is_served(client):
+    """The dashboard script is available as a static file."""
+    response = client.get("/static/js/dashboard.js")
+
+    assert response.status_code == 200
+    assert b"/api/sessions/" in response.data

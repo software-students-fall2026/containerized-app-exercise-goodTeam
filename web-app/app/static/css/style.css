@@ -30,3 +30,20 @@ video {
   max-width: 480px;
   background: #eee;
 }
+
+.summary {
+  display: flex;
+  gap: 32px;
+  margin: 0 0 16px;
+}
+
+.summary dt {
+  font-size: 0.875rem;
+  color: #666;
+}
+
+.summary dd {
+  margin: 4px 0 0;
+  font-size: 1.5rem;
+  font-weight: bold;
+}

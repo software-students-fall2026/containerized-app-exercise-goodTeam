@@ -22,6 +22,27 @@
     <p>Latest focus score: <strong id="latest-score">-</strong></p>
   </section>
 
+  <section id="dashboard">
+    <h2>Dashboard</h2>
+    <dl class="summary">
+      <div>
+        <dt>Frames analyzed</dt>
+        <dd id="frame-count">0</dd>
+      </div>
+      <div>
+        <dt>Average focus</dt>
+        <dd id="average-focus">0</dd>
+      </div>
+      <div>
+        <dt>Fully focused</dt>
+        <dd id="focused-percent">0%</dd>
+      </div>
+    </dl>
+    <canvas id="focus-chart"></canvas>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="{{ url_for('static', filename='js/capture.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 </body>
 </html>
