@@ -4,9 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FocusCam</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
   <h1>FocusCam</h1>
   <p>ML client status: <strong>{{ ml_status }}</strong></p>
+
+  <section id="capture">
+    <h2>Study session</h2>
+    <div class="controls">
+      <button id="start-button" type="button">Start session</button>
+      <button id="stop-button" type="button" disabled>Stop session</button>
+    </div>
+    <p id="capture-status">No session running.</p>
+    <video id="camera" autoplay playsinline muted></video>
+    <canvas id="snapshot" hidden></canvas>
+    <p>Latest focus score: <strong id="latest-score">-</strong></p>
+  </section>
+
+  <script src="{{ url_for('static', filename='js/capture.js') }}"></script>
 </body>
 </html>

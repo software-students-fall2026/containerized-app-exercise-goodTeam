@@ -1,0 +1,32 @@
+body {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 16px;
+  font-family: system-ui, sans-serif;
+  color: #222;
+}
+
+section {
+  margin-top: 32px;
+}
+
+.controls {
+  display: flex;
+  gap: 8px;
+}
+
+button {
+  padding: 8px 16px;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+video {
+  width: 100%;
+  max-width: 480px;
+  background: #eee;
+}

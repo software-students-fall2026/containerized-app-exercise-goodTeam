@@ -113,3 +113,23 @@ def test_create_app_reads_ml_client_url_from_env(monkeypatch, database):
     main.create_app(database).test_client().get("/")
 
     assert urls == ["http://custom:9000"]
+
+
+def test_index_has_session_controls(client, monkeypatch):
+    """The page has the controls and script for capturing a session."""
+    monkeypatch.setattr(main, "check_ml_client", lambda url: "ok")
+
+    body = client.get("/").data
+
+    assert b'id="start-button"' in body
+    assert b'id="stop-button"' in body
+    assert b'id="camera"' in body
+    assert b"/static/js/capture.js" in body
+
+
+def test_capture_script_is_served(client):
+    """The capture script is available as a static file."""
+    response = client.get("/static/js/capture.js")
+
+    assert response.status_code == 200
+    assert b"/frame" in response.data
