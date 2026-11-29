@@ -146,3 +146,36 @@ def test_session_several_frames(client, database):
 
     assert [frame["focus_score"] for frame in body["frames"]] == [0, 40, 100]
     assert body["summary"] == {"count": 3, "avg_focus": 46.7, "focused_pct": 33.3}
+
+
+def test_sessions_list_empty(client):
+    """With no frames there are no sessions."""
+    assert client.get("/api/sessions").get_json() == {"sessions": []}
+
+
+def test_sessions_list_groups_and_sorts(client, database):
+    """Frames are grouped by session, and the newest session comes first."""
+    add_frame(database, "old", 1, 100)
+    add_frame(database, "old", 2, 0)
+    add_frame(database, "new", 5, 40)
+
+    assert client.get("/api/sessions").get_json() == {
+        "sessions": [
+            {
+                "session_id": "new",
+                "started": "2026-01-01T12:00:05.000+00:00",
+                "ended": "2026-01-01T12:00:05.000+00:00",
+                "count": 1,
+                "avg_focus": 40,
+                "focused_pct": 0,
+            },
+            {
+                "session_id": "old",
+                "started": "2026-01-01T12:00:01.000+00:00",
+                "ended": "2026-01-01T12:00:02.000+00:00",
+                "count": 2,
+                "avg_focus": 50,
+                "focused_pct": 50,
+            },
+        ]
+    }
