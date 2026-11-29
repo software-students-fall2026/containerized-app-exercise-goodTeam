@@ -41,8 +41,15 @@
     <canvas id="focus-chart"></canvas>
   </section>
 
+  <section id="history">
+    <h2>Past sessions</h2>
+    <p>Click a session to show it in the dashboard.</p>
+    <ul id="session-list"></ul>
+  </section>
+
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="{{ url_for('static', filename='js/capture.js') }}"></script>
   <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/sessions.js') }}"></script>
 </body>
 </html>
