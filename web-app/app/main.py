@@ -54,6 +54,11 @@ def summarize(scores):
     }
 
 
+def to_iso(timestamp):
+    """Return a Mongo timestamp (naive, in UTC) as an ISO 8601 string."""
+    return timestamp.replace(tzinfo=timezone.utc).isoformat(timespec="milliseconds")
+
+
 def create_app(database=None):
     """Create the Flask app."""
     app = Flask(__name__)
@@ -69,6 +74,24 @@ def create_app(database=None):
         return forward_frame(
             ml_client_url, request.form.to_dict(), request.files.get("image")
         )
+
+    @app.get("/api/sessions")
+    def sessions():
+        docs = database.frames.find({}, {"session_id": 1, "ts": 1, "focus_score": 1})
+        grouped = {}
+        for doc in docs.sort("ts", 1):
+            grouped.setdefault(doc["session_id"], []).append(doc)
+        result = [
+            {
+                "session_id": session_id,
+                "started": to_iso(frames[0]["ts"]),
+                "ended": to_iso(frames[-1]["ts"]),
+                **summarize([frame["focus_score"] for frame in frames]),
+            }
+            for session_id, frames in grouped.items()
+        ]
+        result.sort(key=lambda item: item["started"], reverse=True)
+        return jsonify(sessions=result)
 
     @app.get("/api/sessions/<session_id>")
     def session(session_id):
