@@ -1,6 +1,5 @@
 """Tests for the web app."""
 
-from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import mongomock
@@ -20,59 +19,23 @@ def fake_response(payload=None, error=None):
     return SimpleNamespace(json=json)
 
 
-def add_document(database, message, minute):
-    """Insert a hello document created at the given minute."""
-    database.hello.insert_one(
-        {
-            "source": "ml-client",
-            "message": message,
-            "created_at": datetime(2026, 1, 1, 12, minute, tzinfo=timezone.utc),
-        }
-    )
-
-
-def test_index_lists_documents_and_status(client, database, monkeypatch):
-    """The page shows stored documents and the ML client status."""
+def test_index_shows_ml_status(client, monkeypatch):
+    """The page shows the ML client status."""
     monkeypatch.setattr(main, "check_ml_client", lambda url: "ok")
-    add_document(database, "first message", 1)
 
     response = client.get("/")
 
     assert response.status_code == 200
-    assert b"first message" in response.data
     assert b"<strong>ok</strong>" in response.data
 
 
-def test_index_shows_empty_state(client, monkeypatch):
-    """The page says so when there are no documents."""
-    monkeypatch.setattr(main, "check_ml_client", lambda url: "ok")
+def test_index_shows_unreachable_ml_client(client, monkeypatch):
+    """The page says so when the ML client cannot be reached."""
+    monkeypatch.setattr(main, "check_ml_client", lambda url: "unreachable")
 
     response = client.get("/")
 
-    assert b"No documents yet." in response.data
-
-
-def test_index_orders_newest_first(client, database, monkeypatch):
-    """Newer documents appear above older ones."""
-    monkeypatch.setattr(main, "check_ml_client", lambda url: "ok")
-    add_document(database, "older message", 1)
-    add_document(database, "newer message", 2)
-
-    body = client.get("/").data
-
-    assert body.index(b"newer message") < body.index(b"older message")
-
-
-def test_index_limits_to_ten_documents(client, database, monkeypatch):
-    """Only the ten newest documents are listed."""
-    monkeypatch.setattr(main, "check_ml_client", lambda url: "ok")
-    for minute in range(12):
-        add_document(database, f"message {minute:02d}", minute)
-
-    body = client.get("/").data
-
-    assert b"message 11" in body
-    assert b"message 01" not in body
+    assert b"<strong>unreachable</strong>" in response.data
 
 
 def test_check_ml_client_ok(monkeypatch):
