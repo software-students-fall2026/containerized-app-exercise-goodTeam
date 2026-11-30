@@ -84,10 +84,9 @@ function describeResult(result) {
   if (!result.face_detected) {
     return result.focus_score + " (no face detected)";
   }
-  if (!result.eyes_detected) {
-    return result.focus_score + " (face detected, eyes not detected)";
-  }
-  return result.focus_score + " (face and eyes detected)";
+  const eyes = ["no eyes", "one eye", "both eyes"][Math.min(result.eye_count, 2)];
+  const position = result.well_positioned ? "" : ", too far or off-centre";
+  return result.focus_score + " (face, " + eyes + position + ")";
 }
 
 startButton.addEventListener("click", startSession);

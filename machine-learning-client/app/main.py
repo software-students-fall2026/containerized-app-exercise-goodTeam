@@ -43,7 +43,7 @@ def create_app(database=None):
             return jsonify(error=str(error)), 400
 
         result["focus_score"] = focus_score(
-            result["face_detected"], result["eyes_detected"]
+            result["face_detected"], result["eye_count"], result["well_positioned"]
         )
         now = datetime.now(timezone.utc)
         # Mongo keeps milliseconds, so drop the rest to match the response.

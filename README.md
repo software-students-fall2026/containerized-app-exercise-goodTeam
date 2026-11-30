@@ -10,14 +10,17 @@ Built to be built and run locally on each machine with Docker Compose. There are
 
 1. In the web app, click **Start session**; the browser asks for the webcam.
 2. Every 2 seconds the browser sends a frame to the web app (`POST /frame`), which forwards it to the ML client (`POST /analyze`).
-3. The ML client detects a face and eyes (OpenCV Haar cascades), scores the frame, and saves `{session_id, ts, face_detected, eyes_detected, focus_score}` to the `frames` collection. Images are not stored.
+3. The ML client detects a face and eyes (OpenCV Haar cascades), scores the frame, and saves `{session_id, ts, face_detected, eyes_detected, eye_count, well_positioned, focus_score}` to the `frames` collection. Images are not stored.
 4. The page polls the web app and charts the score. **Stop session** ends it; past sessions are listed below the chart, each with a **Delete** button.
 
-| Score | Meaning |
-|---|---|
-| 0 | No face |
-| 40 | Face, no eyes (looking away or down) |
-| 100 | Face and eyes (focused) |
+| Eyes found | Face centred and close | Face too small or off-centre |
+|---|---|---|
+| No face | 0 | 0 |
+| None (looking away or down) | 40 | 20 |
+| One | 70 | 50 |
+| Both (focused) | 100 | 80 |
+
+Eyes are counted by side of the face, so two detections of the same eye count once. "Too small" means the face is under 15% of the frame width (leaning back); "off-centre" means its centre is more than 25% of the frame width from the middle. **Fully focused** on the dashboard is the share of frames scoring 100.
 
 The score is a heuristic; glasses and poor lighting can hide eyes.
 
