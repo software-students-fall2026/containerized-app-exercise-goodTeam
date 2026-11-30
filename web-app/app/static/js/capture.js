@@ -69,6 +69,10 @@ async function sendFrame(blob) {
 
   try {
     const response = await fetch("/frame", { method: "POST", body: form });
+    if (response.status === 401) {
+      window.location.href = "/login";
+      return;
+    }
     const result = await response.json();
     if (response.ok) {
       latestScore.textContent = describeResult(result);

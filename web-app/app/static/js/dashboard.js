@@ -32,6 +32,10 @@ async function refreshDashboard(sessionId) {
   shownSessionId = sessionId;
   try {
     const response = await fetch("/api/sessions/" + encodeURIComponent(sessionId));
+    if (response.status === 401) {
+      window.location.href = "/login";
+      return;
+    }
     if (!response.ok) {
       return;
     }

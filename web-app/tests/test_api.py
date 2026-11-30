@@ -52,8 +52,13 @@ def post_frame(client):
     )
 
 
-def add_frame(database, session_id, second, score):
-    """Insert an analyzed frame at the given second."""
+def add_frame(database, session_id, second, score, owner="tester"):
+    """Insert an analyzed frame at the given second, owned by a user."""
+    database.sessions.update_one(
+        {"session_id": session_id},
+        {"$setOnInsert": {"username": owner}},
+        upsert=True,
+    )
     database.frames.insert_one(
         {
             "session_id": session_id,
@@ -148,6 +153,51 @@ def test_session_several_frames(client, database):
     assert body["summary"] == {"count": 3, "avg_focus": 46.7, "focused_pct": 33.3}
 
 
+def test_frame_claims_new_session(client, database, monkeypatch):
+    """The first frame of a session makes the user its owner."""
+    mock_post(monkeypatch, payload={"focus_score": 100})
+
+    post_frame(client)
+    post_frame(client)
+
+    assert list(database.sessions.find({}, {"_id": 0})) == [
+        {"session_id": "s1", "username": "tester"}
+    ]
+
+
+def test_frame_rejects_other_users_session(client, database, monkeypatch):
+    """Frames for another user's session are refused and not forwarded."""
+    database.sessions.insert_one({"session_id": "s1", "username": "someone"})
+    calls = mock_post(monkeypatch, payload={"focus_score": 100})
+
+    response = post_frame(client)
+
+    assert response.status_code == 403
+    assert not calls
+
+
+def test_other_users_sessions_are_hidden(client, database):
+    """The list and the session endpoint only show the user's own sessions."""
+    add_frame(database, "mine", 1, 100)
+    add_frame(database, "theirs", 2, 40, owner="someone")
+
+    sessions = client.get("/api/sessions").get_json()["sessions"]
+    theirs = client.get("/api/sessions/theirs").get_json()
+
+    assert [session["session_id"] for session in sessions] == ["mine"]
+    assert theirs["frames"] == []
+
+
+def test_cannot_delete_other_users_session(client, database):
+    """Deleting another user's session returns 404 and keeps its frames."""
+    add_frame(database, "theirs", 1, 40, owner="someone")
+
+    response = client.delete("/api/sessions/theirs")
+
+    assert response.status_code == 404
+    assert database.frames.count_documents({"session_id": "theirs"}) == 1
+
+
 def test_delete_session_removes_only_its_frames(client, database):
     """Deleting a session removes its frames and keeps other sessions."""
     add_frame(database, "s1", 1, 100)
@@ -160,6 +210,7 @@ def test_delete_session_removes_only_its_frames(client, database):
     assert response.get_json() == {"deleted": 2}
     assert database.frames.count_documents({"session_id": "s1"}) == 0
     assert database.frames.count_documents({"session_id": "other"}) == 1
+    assert database.sessions.count_documents({"session_id": "s1"}) == 0
 
 
 def test_delete_session_disappears_from_list(client, database):

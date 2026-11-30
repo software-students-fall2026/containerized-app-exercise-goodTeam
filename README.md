@@ -4,13 +4,13 @@
 
 Tracks how focused a student is during a study session. A machine learning client analyzes webcam data, MongoDB stores the results, and a Flask web app shows them.
 
-Built to be built and run locally on each machine with Docker Compose. There are no accounts or authentication, and the past-sessions list shows every session in that machine's database.
+Built to be built and run locally on each machine with Docker Compose. Each person signs up with a username and password and only sees their own sessions.
 
 ## How it works
 
-1. In the web app, click **Start session**; the browser asks for the webcam.
+1. Sign up or log in, then click **Start session**; the browser asks for the webcam.
 2. Every 2 seconds the browser sends a frame to the web app (`POST /frame`), which forwards it to the ML client (`POST /analyze`).
-3. The ML client detects a face and eyes (OpenCV Haar cascades), scores the frame, and saves `{session_id, ts, face_detected, eyes_detected, eye_count, well_positioned, focus_score}` to the `frames` collection. Images are not stored.
+3. The ML client detects a face and eyes (OpenCV Haar cascades), scores the frame, and saves `{session_id, ts, face_detected, eyes_detected, eye_count, well_positioned, focus_score}` to the `frames` collection. Images are not stored. The web app records which user owns each session in the `sessions` collection.
 4. The page polls the web app and charts the score. **Stop session** ends it; past sessions are listed below the chart, each with a **Delete** button.
 
 | Eyes found | Face centred and close | Face too small or off-centre |
@@ -28,9 +28,12 @@ The score is a heuristic; glasses and poor lighting can hide eyes.
 |---|---|---|
 | `GET /health` | ML client | Liveness |
 | `POST /analyze` | ML client | Multipart `image` + `session_id`; returns the score |
-| `GET /` | Web app | Dashboard |
+| `GET /` | Web app | Dashboard; redirects to `/login` when logged out |
+| `GET`/`POST /register` | Web app | Sign-up form |
+| `GET`/`POST /login` | Web app | Login form |
+| `POST /logout` | Web app | Ends the login session |
 | `POST /frame` | Web app | Forwards to `/analyze`; 502 if the ML client is down |
-| `GET /api/sessions` | Web app | All sessions with summaries |
+| `GET /api/sessions` | Web app | The user's sessions with summaries |
 | `GET /api/sessions/<id>` | Web app | Frames and summary for one session |
 | `DELETE /api/sessions/<id>` | Web app | Deletes a session's frames; 404 if there are none |
 
@@ -53,6 +56,7 @@ cp env.example .env
 | `MONGO_INITDB_ROOT_USERNAME`, `MONGO_INITDB_ROOT_PASSWORD`, `MONGO_DB` | Mongo credentials and database |
 | `WEB_APP_PORT`, `ML_CLIENT_PORT` | Host ports |
 | `MONGO_URI` | Only for running outside Docker; compose builds its own |
+| `SECRET_KEY` | Signs login cookies; set a long random value. If empty, logins reset whenever the web app restarts |
 
 
 ## Run
@@ -83,6 +87,15 @@ docker compose exec mongodb mongosh -u admin -p secret \
   --authenticationDatabase admin focuscam --quiet \
   --eval 'db.frames.find().sort({ts: -1}).limit(5).toArray()'
 ```
+
+## Accounts
+
+- Passwords are hashed with Werkzeug's scrypt; plain-text passwords are never stored. Usernames are case-insensitive.
+- The login is a signed Flask session cookie (`HttpOnly`, `SameSite=Lax`).
+- The web app pages and `/frame` and `/api/*` require a login. API calls without one get `401`.
+- Users only see, chart and delete their own sessions, and cannot add frames to someone else's.
+- Frames saved before accounts existed have no owner, so they don't appear for anyone.
+- The ML client has no login. Compose publishes it on `ML_CLIENT_PORT` for testing; anyone who can reach that port can call `/analyze` directly.
 
 ## Stop
 
