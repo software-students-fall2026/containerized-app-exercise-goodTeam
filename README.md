@@ -1,16 +1,34 @@
-![Lint-free](https://github.com/nyu-software-engineering/containerized-app-exercise/actions/workflows/lint.yml/badge.svg)
-
-# Containerized App Exercise
-
-Build a containerized app that uses machine learning. See [instructions](./instructions.md) for details.
-
 # FocusCam
 [![ML client](https://github.com/software-students-fall2026/containerized-app-exercise-goodTeam/actions/workflows/ml-client.yml/badge.svg)](https://github.com/software-students-fall2026/containerized-app-exercise-goodTeam/actions/workflows/ml-client.yml)
 [![Web app](https://github.com/software-students-fall2026/containerized-app-exercise-goodTeam/actions/workflows/web-app.yml/badge.svg)](https://github.com/software-students-fall2026/containerized-app-exercise-goodTeam/actions/workflows/web-app.yml)
 
 Tracks how focused a student is during a study session. A machine learning client analyzes webcam data, MongoDB stores the results, and a Flask web app shows them.
 
-Currently dummy services wired together through MongoDB. See [plan.md](./plan.md).
+Built to be built and run locally on each machine with Docker Compose. There are no accounts or authentication, and the past-sessions list shows every session in that machine's database.
+
+## How it works
+
+1. In the web app, click **Start session**; the browser asks for the webcam.
+2. Every 2 seconds the browser sends a frame to the web app (`POST /frame`), which forwards it to the ML client (`POST /analyze`).
+3. The ML client detects a face and eyes (OpenCV Haar cascades), scores the frame, and saves `{session_id, ts, face_detected, eyes_detected, focus_score}` to the `frames` collection. Images are not stored.
+4. The page polls the web app and charts the score. **Stop session** ends it; past sessions are listed below the chart.
+
+| Score | Meaning |
+|---|---|
+| 0 | No face |
+| 40 | Face, no eyes (looking away or down) |
+| 100 | Face and eyes (focused) |
+
+The score is a heuristic; glasses and poor lighting can hide eyes.
+
+| Endpoint | Service | Purpose |
+|---|---|---|
+| `GET /health` | ML client | Liveness |
+| `POST /analyze` | ML client | Multipart `image` + `session_id`; returns the score |
+| `GET /` | Web app | Dashboard |
+| `POST /frame` | Web app | Forwards to `/analyze`; 502 if the ML client is down |
+| `GET /api/sessions` | Web app | All sessions with summaries |
+| `GET /api/sessions/<id>` | Web app | Frames and summary for one session |
 
 | Subsystem | Directory |
 |---|---|
@@ -32,6 +50,7 @@ cp env.example .env
 | `WEB_APP_PORT`, `ML_CLIENT_PORT` | Host ports |
 | `MONGO_URI` | Only for running outside Docker; compose builds its own |
 
+
 ## Run
 
 ```bash
@@ -40,16 +59,25 @@ docker compose ps
 docker compose logs -f
 ```
 
-- Web app: <http://localhost:5001>
+- Web app: <http://localhost:5001> (or your `WEB_APP_PORT`)
 - ML client: <http://localhost:8000/health>
 - MongoDB: internal only
+
+The first build downloads OpenCV and takes a few minutes. Open the web app, click **Start session** and allow the camera. `localhost` counts as a secure origin, so the camera works without HTTPS.
+
+Try the ML client without a browser (any JPEG with a face):
+
+```bash
+curl -F image=@photo.jpg -F session_id=test http://localhost:8000/analyze
+curl http://localhost:5001/api/sessions/test
+```
 
 Inspect the data:
 
 ```bash
 docker compose exec mongodb mongosh -u admin -p secret \
   --authenticationDatabase admin focuscam --quiet \
-  --eval 'db.getCollection("hello").find().toArray()'
+  --eval 'db.frames.find().sort({ts: -1}).limit(5).toArray()'
 ```
 
 ## Stop
@@ -84,7 +112,7 @@ Both read `MONGO_URI` from the root `.env`. The web app runs on :5000 locally an
 
 - `requirements.txt`: runtime dependencies, installed in the Docker image.
 - `requirements-dev.txt`: adds test and lint tools; includes `requirements.txt`.
-- Call tools as `.venv/bin/<tool>` so you always use that folder's venv.
+- Call tools as `.venv/bin/<tool>` so you always use that folder's venv (on Windows, `.venv\Scripts\<tool>`).
 - New package: add it to the right file, reinstall, then `docker compose up --build`.
 
 ## Format, lint, test
@@ -104,4 +132,15 @@ CI (`.github/workflows/lint.yml`) runs the black check and pylint on Python 3.12
 
 - **Auth fails after changing credentials:** Mongo only applies them to an empty volume. Run `docker compose down -v`.
 - **Compose says a variable "is not set":** `.env` is missing values; compare it with `env.example`.
+- **Port already allocated:** change `WEB_APP_PORT` in `.env`. On macOS, 5000 is taken by AirPlay Receiver; use 5001.
+- **Camera blocked:** allow it in the browser's site settings, and open the app via `localhost`, not a LAN IP.
+- **Every score is 0:** the face must be well lit and facing the camera.
+- **Chart doesn't load:** Chart.js comes from a CDN, so the browser needs internet access.
 - **Web app shows `unreachable`:** ML client is down; check `docker compose logs ml-client`.
+
+## Team
+
+- [sanay-d-nyu](https://github.com/sanay-d-nyu)
+- [yeefeizhao](https://github.com/yeefeizhao)
+- [jialiangcao](https://github.com/jialiangcao)
+- [UIYrj](https://github.com/UIYrj)
