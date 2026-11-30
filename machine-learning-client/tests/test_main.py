@@ -23,13 +23,24 @@ def test_create_app_writes_nothing(client, database):
 
 
 @pytest.mark.parametrize(
-    "face, eyes, score", [(False, False, 0), (True, False, 40), (True, True, 100)]
+    "face, eye_count, well_positioned, score",
+    [
+        (False, 0, False, 0),
+        (True, 0, True, 40),
+        (True, 1, False, 50),
+        (True, 2, True, 100),
+    ],
 )
 def test_analyze_returns_and_saves_result(
-    client, database, monkeypatch, face, eyes, score
+    client, database, monkeypatch, face, eye_count, well_positioned, score
 ):  # pylint: disable=too-many-arguments,too-many-positional-arguments
     """A valid frame is scored, returned and saved without the image."""
-    result = {"face_detected": face, "eyes_detected": eyes}
+    result = {
+        "face_detected": face,
+        "eyes_detected": eye_count > 0,
+        "eye_count": eye_count,
+        "well_positioned": well_positioned,
+    }
     monkeypatch.setattr(main, "analyze_image", lambda data: dict(result))
 
     response = client.post(
