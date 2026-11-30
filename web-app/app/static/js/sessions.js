@@ -26,10 +26,39 @@ function showSessions(sessions) {
     button.type = "button";
     button.textContent = describeSession(session);
     button.addEventListener("click", () => refreshDashboard(session.session_id));
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "delete-button";
+    deleteButton.textContent = "Delete";
+    deleteButton.addEventListener("click", () => deleteSession(session));
     const item = document.createElement("li");
-    item.append(button);
+    item.append(button, deleteButton);
     sessionList.append(item);
   });
+}
+
+async function deleteSession(session) {
+  const started = new Date(session.started).toLocaleString();
+  if (!confirm("Delete the session from " + started + "?")) {
+    return;
+  }
+  try {
+    const response = await fetch(
+      "/api/sessions/" + encodeURIComponent(session.session_id),
+      { method: "DELETE" }
+    );
+    // 404 means it was already gone, so the list just needs refreshing.
+    if (!response.ok && response.status !== 404) {
+      throw new Error("status " + response.status);
+    }
+    if (shownSessionId === session.session_id) {
+      clearDashboard();
+    }
+  } catch (error) {
+    alert("Could not delete the session.");
+    console.error("Could not delete session", error);
+  }
+  loadSessions();
 }
 
 function describeSession(session) {

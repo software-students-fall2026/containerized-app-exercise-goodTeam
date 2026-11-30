@@ -11,7 +11,7 @@ Built to be built and run locally on each machine with Docker Compose. There are
 1. In the web app, click **Start session**; the browser asks for the webcam.
 2. Every 2 seconds the browser sends a frame to the web app (`POST /frame`), which forwards it to the ML client (`POST /analyze`).
 3. The ML client detects a face and eyes (OpenCV Haar cascades), scores the frame, and saves `{session_id, ts, face_detected, eyes_detected, focus_score}` to the `frames` collection. Images are not stored.
-4. The page polls the web app and charts the score. **Stop session** ends it; past sessions are listed below the chart.
+4. The page polls the web app and charts the score. **Stop session** ends it; past sessions are listed below the chart, each with a **Delete** button.
 
 | Score | Meaning |
 |---|---|
@@ -29,6 +29,7 @@ The score is a heuristic; glasses and poor lighting can hide eyes.
 | `POST /frame` | Web app | Forwards to `/analyze`; 502 if the ML client is down |
 | `GET /api/sessions` | Web app | All sessions with summaries |
 | `GET /api/sessions/<id>` | Web app | Frames and summary for one session |
+| `DELETE /api/sessions/<id>` | Web app | Deletes a session's frames; 404 if there are none |
 
 | Subsystem | Directory |
 |---|---|

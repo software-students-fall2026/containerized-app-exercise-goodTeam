@@ -26,8 +26,10 @@ const focusChart = new Chart(document.getElementById("focus-chart"), {
 });
 
 let refreshTimer = null;
+let shownSessionId = null;
 
 async function refreshDashboard(sessionId) {
+  shownSessionId = sessionId;
   try {
     const response = await fetch("/api/sessions/" + encodeURIComponent(sessionId));
     if (!response.ok) {
@@ -53,6 +55,12 @@ function showFrames(frames) {
   );
   focusChart.data.datasets[0].data = frames.map((frame) => frame.focus_score);
   focusChart.update();
+}
+
+function clearDashboard() {
+  shownSessionId = null;
+  showSummary({ count: 0, avg_focus: 0, focused_pct: 0 });
+  showFrames([]);
 }
 
 function startRefreshing(event) {
