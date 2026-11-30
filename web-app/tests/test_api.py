@@ -148,6 +148,42 @@ def test_session_several_frames(client, database):
     assert body["summary"] == {"count": 3, "avg_focus": 46.7, "focused_pct": 33.3}
 
 
+def test_delete_session_removes_only_its_frames(client, database):
+    """Deleting a session removes its frames and keeps other sessions."""
+    add_frame(database, "s1", 1, 100)
+    add_frame(database, "s1", 2, 40)
+    add_frame(database, "other", 3, 0)
+
+    response = client.delete("/api/sessions/s1")
+
+    assert response.status_code == 200
+    assert response.get_json() == {"deleted": 2}
+    assert database.frames.count_documents({"session_id": "s1"}) == 0
+    assert database.frames.count_documents({"session_id": "other"}) == 1
+
+
+def test_delete_session_disappears_from_list(client, database):
+    """A deleted session is no longer listed."""
+    add_frame(database, "s1", 1, 100)
+    add_frame(database, "other", 2, 0)
+
+    client.delete("/api/sessions/s1")
+
+    sessions = client.get("/api/sessions").get_json()["sessions"]
+    assert [session["session_id"] for session in sessions] == ["other"]
+
+
+def test_delete_unknown_session_returns_404(client, database):
+    """Deleting a session with no frames returns 404 and changes nothing."""
+    add_frame(database, "other", 1, 100)
+
+    response = client.delete("/api/sessions/missing")
+
+    assert response.status_code == 404
+    assert response.get_json() == {"error": "session not found"}
+    assert database.frames.count_documents({}) == 1
+
+
 def test_sessions_list_empty(client):
     """With no frames there are no sessions."""
     assert client.get("/api/sessions").get_json() == {"sessions": []}

@@ -109,6 +109,13 @@ def create_app(database=None):
         summary = summarize([doc["focus_score"] for doc in docs])
         return jsonify(frames=frames, summary=summary)
 
+    @app.delete("/api/sessions/<session_id>")
+    def delete_session(session_id):
+        result = database.frames.delete_many({"session_id": session_id})
+        if not result.deleted_count:
+            return jsonify(error="session not found"), 404
+        return jsonify(deleted=result.deleted_count)
+
     return app
 
 
