@@ -55,10 +55,16 @@ video {
 }
 
 #session-list li {
+  display: flex;
+  gap: 8px;
   margin-bottom: 8px;
 }
 
 #session-list button {
-  width: 100%;
+  flex: 1;
   text-align: left;
+}
+
+#session-list .delete-button {
+  flex: none;
 }
