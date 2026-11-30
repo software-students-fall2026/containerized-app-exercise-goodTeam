@@ -3,6 +3,10 @@ const sessionList = document.getElementById("session-list");
 async function loadSessions() {
   try {
     const response = await fetch("/api/sessions");
+    if (response.status === 401) {
+      window.location.href = "/login";
+      return;
+    }
     if (!response.ok) {
       return;
     }

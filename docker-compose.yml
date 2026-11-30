@@ -28,6 +28,7 @@ services:
     environment:
       MONGO_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@mongodb:27017/${MONGO_DB}?authSource=admin
       ML_CLIENT_URL: http://ml-client:8000
+      SECRET_KEY: ${SECRET_KEY}
     ports:
       - "${WEB_APP_PORT:-5001}:5000"
     depends_on:

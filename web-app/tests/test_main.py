@@ -110,7 +110,10 @@ def test_create_app_reads_ml_client_url_from_env(monkeypatch, database):
     monkeypatch.setenv("ML_CLIENT_URL", "http://custom:9000")
     monkeypatch.setattr(main, "check_ml_client", lambda url: urls.append(url) or "ok")
 
-    main.create_app(database).test_client().get("/")
+    client = main.create_app(database).test_client()
+    with client.session_transaction() as session:
+        session["username"] = "tester"
+    client.get("/")
 
     assert urls == ["http://custom:9000"]
 

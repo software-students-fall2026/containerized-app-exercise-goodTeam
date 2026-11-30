@@ -7,7 +7,13 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-  <h1>FocusCam</h1>
+  <header class="topbar">
+    <h1>FocusCam</h1>
+    <form method="post" action="{{ url_for('auth.logout') }}">
+      <span>Logged in as <strong>{{ username }}</strong></span>
+      <button type="submit">Log out</button>
+    </form>
+  </header>
   <p>ML client status: <strong>{{ ml_status }}</strong></p>
 
   <section id="capture">
